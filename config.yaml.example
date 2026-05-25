@@ -1,0 +1,84 @@
+# HTTP Proxy Sniffer 配置文件示例
+
+proxy:
+  # 代理监听地址
+  host: 127.0.0.1
+  # 代理监听端口
+  port: 8888
+
+# 捕获配置
+capture:
+  # 是否启用捕获
+  enabled: true
+  # 捕获文件保存路径
+  path: ~/.http-sniffer/captures/
+  
+  # 过滤规则
+  filters:
+    # 按域名过滤（支持通配符 * 和 ?）
+    # 只有匹配这些域名的请求才会被捕获
+    domains:
+      - "*.deepseek.com"
+      - "api.openai.com"
+      - "api.anthropic.com"
+      - "*.example.com"
+    
+    # 按路径过滤（支持通配符）
+    # 只有匹配这些路径的请求才会被捕获
+    paths:
+      - "/api/*"
+      - "/chat/*"
+      - "/v1/*"
+    
+    # 按 HTTP 方法过滤
+    # 只有这些方法的请求才会被捕获
+    methods:
+      - "POST"
+      - "GET"
+      - "PUT"
+      - "DELETE"
+    
+    # 排除规则（优先级高于包含规则）
+    # 匹配这些规则的请求不会被捕获
+    exclude_domains:
+      - "*.cdn.com"
+      - "*.analytics.com"
+    
+    exclude_paths:
+      - "/health"
+      - "/ping"
+      - "/metrics"
+    
+    exclude_methods:
+      - "OPTIONS"
+
+# 日志配置
+logging:
+  # 日志级别: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: INFO
+  
+  # 详细级别 (0=minimal, 1=normal, 2=detailed, 3=full)
+  # 0: 只记录关键信息
+  # 1: 记录请求/响应摘要
+  # 2: 记录详细信息（前 2000 字符）
+  # 3: 记录完整信息
+  detail_level: 1
+  
+  # 模块级别日志配置
+  modules:
+    proxy: DEBUG
+    capture: INFO
+    filter: INFO
+
+# 高级选项
+advanced:
+  # 是否保存请求体（可能很大）
+  save_request_body: true
+  # 是否保存响应体（可能很大）
+  save_response_body: true
+  # 最大保存的请求/响应体大小（字节）
+  max_body_size: 10485760  # 10MB
+  # 是否保存二进制内容（如图片、视频等）
+  save_binary: false
+  # 是否压缩捕获文件
+  compress_captures: false
