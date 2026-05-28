@@ -52,7 +52,7 @@ class TestFilterEngine:
         """排除域名。"""
         engine = FilterEngine({
             "domains": ["*.example.com"],
-            "exclude_domains": ["*.cdn.example.com"]
+            "exclude_domains": ["cdn.example.com", "*.cdn.example.com"]
         })
         
         assert engine.should_capture("https://api.example.com/test", "POST")

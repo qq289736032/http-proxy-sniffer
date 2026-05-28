@@ -9,7 +9,7 @@ from typing import Optional
 import click
 
 from .config import Config
-from .cert_manager import CertManager
+from . import cert_manager
 
 logger = logging.getLogger(__name__)
 
@@ -100,53 +100,29 @@ def status() -> None:
 
 
 @cli.command()
-@click.option("--lines", "-n", type=int, default=50, help="显示的日志行数")
-def logs(lines: int) -> None:
-    """查看代理日志。"""
-    log_file = Path.home() / ".http-sniffer" / "proxy.log"
-    
-    if not log_file.exists():
-        CLIFormatter.warning("No log file found")
-        return
-    
-    try:
-        with open(log_file, "r") as f:
-            all_lines = f.readlines()
-            for line in all_lines[-lines:]:
-                click.echo(line.rstrip())
-    except Exception as e:
-        CLIFormatter.error(f"Failed to read logs: {e}")
-        sys.exit(1)
-
-
-@cli.command()
 def install_cert() -> None:
     """安装 CA 证书。"""
-    CLIFormatter.info("Installing mitmproxy CA certificate...")
-    
-    # 1. 生成证书
-    if not CertManager.cert_exists():
+    if cert_manager.cert_exists() and cert_manager.is_installed():
+        CLIFormatter.success("Certificate already installed and trusted, skipping")
+        return
+
+    if not cert_manager.cert_exists():
         CLIFormatter.info("Generating certificate...")
-        if not CertManager.generate():
+        if not cert_manager.generate():
             CLIFormatter.error("Failed to generate certificate")
             sys.exit(1)
         CLIFormatter.success("Certificate generated")
-    else:
-        CLIFormatter.info("Certificate already exists")
-    
-    # 2. 安装证书
+
+    if cert_manager.is_installed():
+        CLIFormatter.success("Certificate already in system trust store, skipping")
+        return
+
     CLIFormatter.info("Installing certificate to system trust store...")
-    if not CertManager.install():
+    if not cert_manager.install():
         CLIFormatter.error("Failed to install certificate")
         sys.exit(1)
     
     CLIFormatter.success("Certificate installed successfully")
-    
-    # 3. 验证
-    if CertManager.is_installed():
-        CLIFormatter.success("Certificate is trusted by the system")
-    else:
-        CLIFormatter.warning("Certificate may not be properly installed")
 
 
 @cli.command()
@@ -154,7 +130,7 @@ def remove_cert() -> None:
     """移除 CA 证书。"""
     CLIFormatter.info("Removing mitmproxy CA certificate...")
     
-    if not CertManager.remove():
+    if not cert_manager.remove():
         CLIFormatter.error("Failed to remove certificate")
         sys.exit(1)
     
@@ -164,12 +140,12 @@ def remove_cert() -> None:
 @cli.command()
 def check_cert() -> None:
     """检查 CA 证书状态。"""
-    if CertManager.cert_exists():
+    if cert_manager.cert_exists():
         CLIFormatter.success("Certificate file exists")
     else:
         CLIFormatter.warning("Certificate file not found")
     
-    if CertManager.is_installed():
+    if cert_manager.is_installed():
         CLIFormatter.success("Certificate is installed and trusted")
     else:
         CLIFormatter.warning("Certificate is not installed or not trusted")
